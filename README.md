@@ -12,7 +12,7 @@ No code is copied from Copper, MojoLauncher, PojavLauncher or any other launcher
 - Loader profiles (`inheritsFrom`), so Fabric-style profiles merge with vanilla
 - Verified, parallel downloads (SHA-1) for client, libraries and assets
 - Launch command builder
-- Accounts: offline accounts and Microsoft sign-in (device code flow, Xbox Live, XSTS, Minecraft profile), with refresh
+- Accounts: offline accounts and Microsoft sign-in (device code flow, Xbox Live, XSTS, Minecraft profile), with refresh. Works with an Azure client id or with the older id `00000000402b5328` (live.com endpoints, picked automatically)
 - Ely.by and any authlib-injector server (login, 2FA as `password:code`, refresh, validate) plus automatic download of authlib-injector
 - Local (offline) accounts with the game's name rules
 - Java runtime manager: picks the Java version a game needs and installs a desktop JRE (own `.tar.gz` reader)

@@ -44,6 +44,33 @@ class AuthTest {
         assertTrue(http.calls.any { it.second?.contains("XBL3.0 x=UHS;XSTS") == true })
     }
 
+    @Test fun legacyClientIdUsesLiveEndpointsAndTicket() {
+        val calls = ArrayList<Pair<String, String?>>()
+        val http = object : Http {
+            override fun send(method: String, url: String, headers: Map<String, String>, body: String?): HttpResult {
+                calls += url to body
+                val xui = """"DisplayClaims":{"xui":[{"uhs":"UHS"}]}"""
+                return when {
+                    "oauth20_connect.srf" in url -> HttpResult(200, """{"device_code":"dc","user_code":"AB12","verification_uri":"https://www.microsoft.com/link","interval":1,"expires_in":900}""")
+                    "oauth20_token.srf" in url -> HttpResult(200, """{"access_token":"MSA","refresh_token":"MSR"}""")
+                    "user.auth.xboxlive.com" in url -> HttpResult(200, """{"Token":"XBL",$xui}""")
+                    "xsts" in url -> HttpResult(200, """{"Token":"XSTS",$xui}""")
+                    "login_with_xbox" in url -> HttpResult(200, """{"access_token":"MCTOKEN","expires_in":86400}""")
+                    "minecraft/profile" in url -> HttpResult(200, """{"id":"b50ad385829d3141a2167e7d7539ba7f","name":"Notch"}""")
+                    else -> HttpResult(404, "")
+                }
+            }
+        }
+        val auth = MicrosoftAuth(MicrosoftAuth.LEGACY_CLIENT_ID, http)
+        val dc = auth.startDeviceFlow()
+        assertTrue(calls.first().second!!.contains("response_type=device_code"))
+        assertTrue(calls.first().second!!.contains("MBI_SSL"))
+        val acc = auth.login(auth.pollDeviceFlow(dc, sleep = {}))
+        assertEquals("Notch", acc.name)
+        assertTrue(calls.any { it.second?.contains("\"t=MSA\"") == true })
+        assertTrue(calls.none { it.first.contains("login.microsoftonline.com") })
+    }
+
     @Test fun xboxErrorIsExplained() {
         val e = assertFailsWith<AuthException> {
             MicrosoftAuth("cid", Fake(401, """{"XErr":2148916233}""")).login(MsTokens("MSA", null))

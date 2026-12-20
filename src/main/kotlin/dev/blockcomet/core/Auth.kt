@@ -66,17 +66,32 @@ object Offline {
 class DeviceCode(val deviceCode: String, val userCode: String, val verificationUri: String, val interval: Int, val expiresIn: Int)
 class MsTokens(val access: String, val refresh: String?)
 
-/** Microsoft sign-in with the device code flow. The caller supplies its own Azure application client id. */
+/**
+ * Microsoft sign-in with the device code flow. The caller supplies the application client id.
+ *
+ * A registered Azure application uses the current endpoints. The older Xbox/Minecraft application id
+ * ([LEGACY_CLIENT_ID]) belongs to the previous sign-in system, so it uses the live.com endpoints and an "MBI_SSL"
+ * token; that mode is chosen automatically from the id.
+ */
 class MicrosoftAuth(
     private val clientId: String,
     private val http: Http = JdkHttp(),
     private val now: () -> Long = { System.currentTimeMillis() },
 ) {
-    private companion object {
-        const val MS = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
-        const val SCOPE = "XboxLive.signin offline_access"
-        val FORM = mapOf("Content-Type" to "application/x-www-form-urlencoded")
-        val JSON = mapOf("Content-Type" to "application/json", "Accept" to "application/json")
+    private val legacy = clientId == LEGACY_CLIENT_ID
+    private val deviceUrl = if (legacy) "https://login.live.com/oauth20_connect.srf" else "$MS/devicecode"
+    private val tokenUrl = if (legacy) "https://login.live.com/oauth20_token.srf" else "$MS/token"
+    private val scope = if (legacy) "service::user.auth.xboxlive.com::MBI_SSL" else SCOPE
+    /** The Xbox Live ticket prefix: "t=" for the older system, "d=" for Azure applications. */
+    private val ticketPrefix = if (legacy) "t=" else "d="
+
+    companion object {
+        /** The id of the older sign-in system; it needs the live.com endpoints. */
+        const val LEGACY_CLIENT_ID = "00000000402b5328"
+        private const val MS = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
+        private const val SCOPE = "XboxLive.signin offline_access"
+        private val FORM = mapOf("Content-Type" to "application/x-www-form-urlencoded")
+        private val JSON = mapOf("Content-Type" to "application/json", "Accept" to "application/json")
     }
 
     private fun form(vararg p: Pair<String, String>) =
@@ -86,7 +101,9 @@ class MicrosoftAuth(
     private fun JsonObject.s(k: String): String? = get(k)?.takeIf { !it.isJsonNull }?.asString
 
     fun startDeviceFlow(): DeviceCode {
-        val r = http.send("POST", "$MS/devicecode", FORM, form("client_id" to clientId, "scope" to SCOPE))
+        val r = http.send("POST", deviceUrl, FORM,
+            if (legacy) form("client_id" to clientId, "scope" to scope, "response_type" to "device_code")
+            else form("client_id" to clientId, "scope" to scope))
         if (r.status != 200) throw AuthException("device code request failed: HTTP ${r.status} ${runCatching { obj(r.body).s("error_description")?.lineSequence()?.first() }.getOrNull() ?: ""}".trim())
         val o = obj(r.body)
         return DeviceCode(o.s("device_code")!!, o.s("user_code")!!, o.s("verification_uri")!!,
@@ -99,7 +116,7 @@ class MicrosoftAuth(
         val deadline = now() + dc.expiresIn * 1000L
         while (now() < deadline) {
             sleep(interval * 1000L)
-            val r = http.send("POST", "$MS/token", FORM, form(
+            val r = http.send("POST", tokenUrl, FORM, form(
                 "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
                 "client_id" to clientId, "device_code" to dc.deviceCode))
             val o = obj(r.body)
@@ -114,8 +131,8 @@ class MicrosoftAuth(
     }
 
     fun refreshTokens(refresh: String): MsTokens {
-        val r = http.send("POST", "$MS/token", FORM, form(
-            "grant_type" to "refresh_token", "client_id" to clientId, "refresh_token" to refresh, "scope" to SCOPE))
+        val r = http.send("POST", tokenUrl, FORM, form(
+            "grant_type" to "refresh_token", "client_id" to clientId, "refresh_token" to refresh, "scope" to scope))
         if (r.status != 200) throw AuthException("refresh failed: HTTP ${r.status}")
         val o = obj(r.body)
         return MsTokens(o.s("access_token")!!, o.s("refresh_token") ?: refresh)
@@ -127,7 +144,7 @@ class MicrosoftAuth(
     /** Microsoft token -> Xbox Live -> XSTS -> Minecraft services -> profile. */
     fun login(ms: MsTokens): Account {
         val xbl = obj(post("https://user.auth.xboxlive.com/user/authenticate",
-            """{"Properties":{"AuthMethod":"RPS","SiteName":"user.auth.xboxlive.com","RpsTicket":"d=${ms.access}"},"RelyingParty":"http://auth.xboxlive.com","TokenType":"JWT"}"""))
+            """{"Properties":{"AuthMethod":"RPS","SiteName":"user.auth.xboxlive.com","RpsTicket":"$ticketPrefix${ms.access}"},"RelyingParty":"http://auth.xboxlive.com","TokenType":"JWT"}"""))
         val xblToken = xbl.s("Token")!!
         val xsts = obj(post("https://xsts.auth.xboxlive.com/xsts/authorize",
             """{"Properties":{"SandboxId":"RETAIL","UserTokens":["$xblToken"]},"RelyingParty":"rp://api.minecraftservices.com/","TokenType":"JWT"}"""))
