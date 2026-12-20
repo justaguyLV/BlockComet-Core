@@ -22,3 +22,9 @@ jobs:
         run: gradle run --no-daemon -q --args="runtime 17 build/rt" | tee rt.txt && "$(tail -n1 rt.txt)" -version
       - name: Smoke test, authlib-injector download
         run: gradle run --no-daemon -q --args="authlib build/al" | tee al.txt && test -s "$(tail -n1 al.txt)"
+      - name: Microsoft device code check (client id from the owner)
+        continue-on-error: true
+        run: |
+          set +e
+          out=$(gradle run --no-daemon -q --args="msdevice 00000000402b5328" 2>&1)
+          echo "::notice title=msdevice::$(echo "$out" | tr '\n' ' ' | cut -c1-500)"

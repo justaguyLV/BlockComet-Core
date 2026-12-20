@@ -87,7 +87,7 @@ class MicrosoftAuth(
 
     fun startDeviceFlow(): DeviceCode {
         val r = http.send("POST", "$MS/devicecode", FORM, form("client_id" to clientId, "scope" to SCOPE))
-        if (r.status != 200) throw AuthException("device code request failed: HTTP ${r.status}")
+        if (r.status != 200) throw AuthException("device code request failed: HTTP ${r.status} ${runCatching { obj(r.body).s("error_description")?.lineSequence()?.first() }.getOrNull() ?: ""}".trim())
         val o = obj(r.body)
         return DeviceCode(o.s("device_code")!!, o.s("user_code")!!, o.s("verification_uri")!!,
             o.get("interval")?.asInt ?: 5, o.get("expires_in")?.asInt ?: 900)
