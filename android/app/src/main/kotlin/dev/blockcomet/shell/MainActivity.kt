@@ -33,7 +33,7 @@ class MainActivity : Activity() {
     private val bg = Color.parseColor("#0F161C")
     private val panel = Color.parseColor("#1D2A35")
     private val accent = Color.parseColor("#1E88E5")
-    private val text = Color.parseColor("#EAF2F8")
+    private val ink = Color.parseColor("#EAF2F8")
     private val dim = Color.parseColor("#9FB3C2")
 
     private lateinit var spinner: Spinner
@@ -46,7 +46,7 @@ class MainActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun label(t: String, size: Float = 14f, color: Int = text, bold: Boolean = false) = TextView(this).apply {
+    private fun label(t: String, size: Float = 14f, color: Int = ink, bold: Boolean = false) = TextView(this).apply {
         this.text = t; textSize = size; setTextColor(color)
         if (bold) setTypeface(typeface, Typeface.BOLD)
     }
@@ -57,7 +57,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(24), dp(20), dp(24))
         }
-        col.addView(label("BlockComet Core", 24f, text, true))
+        col.addView(label("BlockComet Core", 24f, ink, true))
         col.addView(label("Engine shell: downloads and checks a version, builds the launch command.", 13f, dim).apply {
             setPadding(0, dp(4), 0, dp(16))
         })
@@ -68,13 +68,13 @@ class MainActivity : Activity() {
 
         col.addView(label("Player name (offline account)", 12f, dim).apply { setPadding(0, dp(14), 0, 0) })
         name = EditText(this).apply {
-            setText("Player"); setTextColor(text); setBackgroundColor(panel)
+            setText("Player"); setTextColor(ink); setBackgroundColor(panel)
             setPadding(dp(12), 0, dp(12), 0); inputType = InputType.TYPE_CLASS_TEXT
         }
         col.addView(name, LinearLayout.LayoutParams(-1, dp(48)))
 
         assets = CheckBox(this).apply {
-            setText("Download assets (sounds and textures, several hundred MB)"); setTextColor(text)
+            setText("Download assets (sounds and textures, several hundred MB)"); setTextColor(ink)
         }
         col.addView(assets)
 
@@ -86,7 +86,7 @@ class MainActivity : Activity() {
 
         status = label("Loading the version list...", 13f, dim).apply { setPadding(0, dp(14), 0, dp(6)) }
         col.addView(status)
-        out = label("", 12f, text).apply { setTextIsSelectable(true); typeface = Typeface.MONOSPACE }
+        out = label("", 12f, ink).apply { setTextIsSelectable(true); typeface = Typeface.MONOSPACE }
         col.addView(out)
         col.addView(label("The game itself cannot be started from this build yet.", 12f, dim).apply {
             setPadding(0, dp(18), 0, 0)
@@ -105,7 +105,7 @@ class MainActivity : Activity() {
             ui {
                 spinner.adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, versions) {
                     override fun getView(p: Int, v: View?, g: android.view.ViewGroup): View =
-                        (super.getView(p, v, g) as TextView).apply { setTextColor(text) }
+                        (super.getView(p, v, g) as TextView).apply { setTextColor(ink) }
                 }
                 go.isEnabled = true
                 status.text = "${versions.size} release versions."
