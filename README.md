@@ -2,8 +2,10 @@
 
 An independent Minecraft: Java Edition launcher core, written from scratch in Kotlin. It is the start of the engine that will let BlockComet stop depending on Copper and MojoLauncher.
 
-## Clean-room rule
-No code is copied from Copper, MojoLauncher, PojavLauncher or any other launcher. Behavior comes from Mojang's public version JSON format and the game's own documented launch arguments.
+## Where the code comes from
+Most of this repo is written from scratch, using Mojang's public version JSON format and documented launch arguments.
+
+One file is **taken from Copper-Android** (LGPL-3.0): `CopperMicrosoftLogin.kt`, the Microsoft sign-in. It keeps its license header, and the notice and license text are in `third-party/`. Everything else is Apache-2.0.
 
 ## What works now (phase 1)
 - Version manifest and version JSON (modern `arguments` and legacy `minecraftArguments`)
@@ -12,6 +14,7 @@ No code is copied from Copper, MojoLauncher, PojavLauncher or any other launcher
 - Loader profiles (`inheritsFrom`), so Fabric-style profiles merge with vanilla
 - Verified, parallel downloads (SHA-1) for client, libraries and assets
 - Launch command builder
+- Microsoft sign-in from Copper (browser flow with redirect, ported to Kotlin, LGPL-3.0, with attribution)
 - Accounts: offline accounts and Microsoft sign-in (device code flow, Xbox Live, XSTS, Minecraft profile), with refresh. Works with an Azure client id or with the older id `00000000402b5328` (live.com endpoints, picked automatically)
 - Ely.by and any authlib-injector server (login, 2FA as `password:code`, refresh, validate) plus automatic download of authlib-injector
 - Local (offline) accounts with the game's name rules
