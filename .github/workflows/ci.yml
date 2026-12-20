@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Unit tests
+        run: gradle test --no-daemon
+      - name: Smoke test, modern version (real Mojang data)
+        run: gradle run --no-daemon -q --args="prepare 1.20.1 build/smoke --no-assets" | tee out.txt && grep -q "^java 17" out.txt
+      - name: Smoke test, legacy version
+        run: gradle run --no-daemon -q --args="prepare 1.8.9 build/smoke --no-assets" | tee out2.txt && grep -q "^java 8" out2.txt

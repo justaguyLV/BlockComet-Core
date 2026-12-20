@@ -1,0 +1,10 @@
+{"id":"t-1.20","type":"release","mainClass":"net.minecraft.client.main.Main","assets":"12",
+ "assetIndex":{"id":"12","sha1":"a","size":1,"url":"http://x/12.json"},
+ "downloads":{"client":{"sha1":"b","size":2,"url":"http://x/c.jar"}},
+ "javaVersion":{"majorVersion":17},
+ "libraries":[
+  {"name":"a:b:1","downloads":{"artifact":{"path":"a/b/1/b-1.jar","sha1":"1","size":1,"url":"http://x/b.jar"}}},
+  {"name":"w:only:1","rules":[{"action":"allow","os":{"name":"windows"}}],"downloads":{"artifact":{"path":"w/only/1/only-1.jar","sha1":"1","size":1,"url":"http://x/w.jar"}}},
+  {"name":"org.lwjgl:lwjgl:3.3.1:natives-linux-arm64","rules":[{"action":"allow","os":{"name":"linux","arch":"arm64"}}],"downloads":{"artifact":{"path":"org/lwjgl/lwjgl/3.3.1/lwjgl-3.3.1-natives-linux-arm64.jar","sha1":"1","size":1,"url":"http://x/n.jar"}}}],
+ "arguments":{"game":["--username","${auth_player_name}",{"rules":[{"action":"allow","features":{"has_custom_resolution":true}}],"value":["--width","${resolution_width}"]}],
+  "jvm":["-Djava.library.path=${natives_directory}","-cp","${classpath}"]}}
