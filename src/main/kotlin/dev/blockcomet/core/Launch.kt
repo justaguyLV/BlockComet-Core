@@ -48,5 +48,5 @@ object LaunchBuilder {
     }
 
     private fun subst(s: String, vars: Map<String, String>): String =
-        Regex("\\$\\{([a-z_]+)}").replace(s) { vars[it.groupValues[1]] ?: it.value }
+        Regex("\\$\\{([a-z_]+)\\}").replace(s) { vars[it.groupValues[1]] ?: it.value }
 }
