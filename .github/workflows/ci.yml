@@ -20,3 +20,5 @@ jobs:
         run: gradle run --no-daemon -q --args="prepare 1.8.9 build/smoke --no-assets" | tee out2.txt && grep -q "^java 8" out2.txt
       - name: Smoke test, Java runtime install
         run: gradle run --no-daemon -q --args="runtime 17 build/rt" | tee rt.txt && "$(tail -n1 rt.txt)" -version
+      - name: Smoke test, authlib-injector download
+        run: gradle run --no-daemon -q --args="authlib build/al" | tee al.txt && test -s "$(tail -n1 al.txt)"

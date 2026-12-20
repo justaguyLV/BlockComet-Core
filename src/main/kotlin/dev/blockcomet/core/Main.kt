@@ -7,13 +7,14 @@ fun main(args: Array<String>) {
     when (args.firstOrNull()) {
         "prepare" -> if (args.size >= 3) prepare(args) else usage()
         "runtime" -> if (args.size >= 3) println(JavaRuntime.install(args[1].toInt(), Platform.current(), Path.of(args[2]).toAbsolutePath())) else usage()
-        "offline" -> if (args.size >= 2) println("${args[1]} ${Offline.uuid(args[1])}") else usage()
+        "authlib" -> if (args.size >= 2) println(AuthlibInjector.ensure(Path.of(args[1]).toAbsolutePath())) else usage()
+        "offline" -> if (args.size >= 2) println("${args[1]} ${Offline.account(args[1]).uuid}") else usage()
         else -> usage()
     }
 }
 
 private fun usage(): Nothing {
-    System.err.println("usage:\n  prepare <version> <rootDir> [--no-assets]\n  runtime <javaMajor> <rootDir>\n  offline <name>")
+    System.err.println("usage:\n  prepare <version> <rootDir> [--no-assets]\n  runtime <javaMajor> <rootDir>\n  offline <name>\n  authlib <rootDir>")
     exitProcess(2)
 }
 

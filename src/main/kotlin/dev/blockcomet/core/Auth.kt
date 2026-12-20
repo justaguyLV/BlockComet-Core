@@ -34,15 +34,33 @@ class Account(
     val accessToken: String,
     val refreshToken: String?,
     val expiresAt: Long,
-)
+    val provider: String? = null,
+    val clientToken: String? = null,
+) {
+    /** The value the game expects for its user type argument. */
+    val userType: String get() = when (type) { "microsoft" -> "msa"; "authlib" -> "mojang"; else -> "legacy" }
+}
 
-class AuthException(message: String, val xerr: Long? = null) : Exception(message)
+open class AuthException(message: String, val xerr: Long? = null) : Exception(message)
+
+/** The server wants a two-factor code: sign in again with it. */
+class TwoFactorRequired(message: String) : AuthException(message)
+
+fun dashUuid(id: String) =
+    "${id.substring(0, 8)}-${id.substring(8, 12)}-${id.substring(12, 16)}-${id.substring(16, 20)}-${id.substring(20)}"
 
 object Offline {
     /** The same id the game and servers derive for an offline player name. */
     fun uuid(name: String): String = UUID.nameUUIDFromBytes("OfflinePlayer:$name".toByteArray()).toString()
 
-    fun account(name: String) = Account("offline", name, uuid(name), "0", null, Long.MAX_VALUE)
+    /** Game names are 3 to 16 letters, digits or underscores. */
+    fun validName(name: String) = Regex("^[A-Za-z0-9_]{3,16}$").matches(name)
+
+    fun account(name: String): Account {
+        require(validName(name)) { "invalid player name: $name" }
+        return Account("offline", name, uuid(name), "0", null, Long.MAX_VALUE)
+    }
+
 }
 
 class DeviceCode(val deviceCode: String, val userCode: String, val verificationUri: String, val interval: Int, val expiresIn: Int)
