@@ -4,9 +4,8 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.net.URI
 import java.net.URLEncoder
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
+import java.net.HttpURLConnection
+import java.net.URL
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
@@ -17,13 +16,24 @@ interface Http {
     fun send(method: String, url: String, headers: Map<String, String> = emptyMap(), body: String? = null): HttpResult
 }
 
-class JdkHttp(private val c: HttpClient = HttpClient.newHttpClient()) : Http {
+/** Plain HttpURLConnection, so the same code runs on the JVM and on Android. Redirects are not followed. */
+class JdkHttp : Http {
     override fun send(method: String, url: String, headers: Map<String, String>, body: String?): HttpResult {
-        val b = HttpRequest.newBuilder(URI.create(url))
-        headers.forEach { (k, v) -> b.header(k, v) }
-        b.method(method, if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(body))
-        val r = c.send(b.build(), HttpResponse.BodyHandlers.ofString())
-        return HttpResult(r.statusCode(), r.body())
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = method
+            c.connectTimeout = 30_000
+            c.readTimeout = 60_000
+            c.instanceFollowRedirects = false
+            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            if (body != null) {
+                c.doOutput = true
+                c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val code = c.responseCode
+            val stream = if (code >= 400) c.errorStream else c.inputStream
+            return HttpResult(code, stream?.reader(Charsets.UTF_8)?.use { it.readText() } ?: "")
+        } finally { c.disconnect() }
     }
 }
 
@@ -184,10 +194,10 @@ class AccountStore(private val file: Path) {
     private val gson = com.google.gson.GsonBuilder().setPrettyPrinting().create()
 
     fun load(): List<Account> =
-        if (Files.exists(file)) gson.fromJson(Files.readString(file), Array<Account>::class.java).toList() else emptyList()
+        if (Files.exists(file)) gson.fromJson(file.toFile().readText(), Array<Account>::class.java).toList() else emptyList()
 
     fun save(accounts: List<Account>) {
         file.parent?.let { Files.createDirectories(it) }
-        Files.writeString(file, gson.toJson(accounts))
+        file.toFile().writeText(gson.toJson(accounts))
     }
 }

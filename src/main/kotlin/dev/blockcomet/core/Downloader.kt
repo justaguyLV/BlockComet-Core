@@ -1,10 +1,8 @@
 package dev.blockcomet.core
 
 import java.io.IOException
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
+import java.net.HttpURLConnection
+import java.net.URL
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -15,13 +13,32 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class Task(val url: String, val dest: Path, val sha1: String?)
 
-class Downloader(
-    private val http: HttpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build(),
-) {
+class Downloader {
+    /** Opens a GET connection and follows up to 8 redirects (also http to https, which HttpURLConnection does not do alone). */
+    private fun open(url: String): HttpURLConnection {
+        var u = URL(url)
+        repeat(8) {
+            val c = u.openConnection() as HttpURLConnection
+            c.connectTimeout = 30_000
+            c.readTimeout = 60_000
+            c.instanceFollowRedirects = false
+            c.setRequestProperty("User-Agent", "BlockComet-Core")
+            val code = c.responseCode
+            if (code in intArrayOf(301, 302, 303, 307, 308)) {
+                val loc = c.getHeaderField("Location") ?: throw IOException("redirect without location for $url")
+                c.disconnect()
+                u = URL(u, loc)
+            } else return c
+        }
+        throw IOException("too many redirects for $url")
+    }
+
     fun getString(url: String): String {
-        val r = http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofString())
-        if (r.statusCode() != 200) throw IOException("HTTP ${r.statusCode()} for $url")
-        return r.body()
+        val c = open(url)
+        try {
+            if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode} for $url")
+            return c.inputStream.reader(Charsets.UTF_8).use { it.readText() }
+        } finally { c.disconnect() }
     }
 
     fun sha1Of(path: Path): String {
@@ -44,8 +61,11 @@ class Downloader(
         var last: Exception? = null
         repeat(retries) {
             try {
-                val r = http.send(HttpRequest.newBuilder(URI.create(t.url)).GET().build(), HttpResponse.BodyHandlers.ofFile(tmp))
-                if (r.statusCode() != 200) throw IOException("HTTP ${r.statusCode()} for ${t.url}")
+                val c = open(t.url)
+                try {
+                    if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode} for ${t.url}")
+                    c.inputStream.use { ins -> Files.newOutputStream(tmp).use { out -> ins.copyTo(out, 65536) } }
+                } finally { c.disconnect() }
                 if (t.sha1 != null && !sha1Of(tmp).equals(t.sha1, ignoreCase = true)) throw IOException("hash mismatch for ${t.url}")
                 Files.move(tmp, t.dest, StandardCopyOption.REPLACE_EXISTING)
                 return

@@ -42,7 +42,7 @@ object TarGz {
                 val mode = octal(h, 100, 8).toInt()
                 when (h[156].toInt().toChar()) {
                     '5' -> Files.createDirectories(target)
-                    '2' -> { Files.createDirectories(target.parent); Files.deleteIfExists(target); Files.createSymbolicLink(target, Path.of(link)) }
+                    '2' -> { Files.createDirectories(target.parent); Files.deleteIfExists(target); Files.createSymbolicLink(target, java.nio.file.Paths.get(link)) }
                     '1' -> {
                         val src = root.resolve(link.split('/').filter { it.isNotEmpty() }.drop(strip).joinToString("/")).normalize()
                         Files.createDirectories(target.parent); Files.copy(src, target, StandardCopyOption.REPLACE_EXISTING)

@@ -2,3 +2,6 @@ build/
 .gradle/
 .kotlin/
 *.class
+android/.gradle/
+android/**/build/
+android/local.properties

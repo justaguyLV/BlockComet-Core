@@ -6,9 +6,9 @@ import kotlin.system.exitProcess
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
         "prepare" -> if (args.size >= 3) prepare(args) else usage()
-        "runtime" -> if (args.size >= 3) println(JavaRuntime.install(args[1].toInt(), Platform.current(), Path.of(args[2]).toAbsolutePath())) else usage()
+        "runtime" -> if (args.size >= 3) println(JavaRuntime.install(args[1].toInt(), Platform.current(), java.nio.file.Paths.get(args[2]).toAbsolutePath())) else usage()
         "msdevice" -> if (args.size >= 2) msDevice(args[1]) else usage()
-        "authlib" -> if (args.size >= 2) println(AuthlibInjector.ensure(Path.of(args[1]).toAbsolutePath())) else usage()
+        "authlib" -> if (args.size >= 2) println(AuthlibInjector.ensure(java.nio.file.Paths.get(args[1]).toAbsolutePath())) else usage()
         "offline" -> if (args.size >= 2) println("${args[1]} ${Offline.account(args[1]).uuid}") else usage()
         else -> usage()
     }
@@ -20,7 +20,7 @@ private fun usage(): Nothing {
 }
 
 private fun prepare(args: Array<String>) {
-    val root = Path.of(args[2]).toAbsolutePath()
+    val root = java.nio.file.Paths.get(args[2]).toAbsolutePath()
     val r = Engine.prepare(args[1], root, Platform.current(), withAssets = "--no-assets" !in args,
         base = { natives, index ->
             LaunchConfig(versionName = args[1], gameDir = root.resolve("game").toString(),

@@ -17,9 +17,9 @@ object Engine {
             val entry = JsonParser.parseString(dl.getString(MANIFEST)).asJsonObject["versions"].asJsonArray
                 .map { it.asJsonObject }.firstOrNull { it["id"].asString == id } ?: error("unknown version: $id")
             Files.createDirectories(file.parent)
-            Files.writeString(file, dl.getString(entry["url"].asString))
+            file.toFile().writeText(dl.getString(entry["url"].asString))
         }
-        val v = VersionParser.parse(Files.readString(file))
+        val v = VersionParser.parse(file.toFile().readText())
         return v.inheritsFrom?.let { v.mergeParent(loadVersion(it, root, dl)) } ?: v
     }
 
@@ -40,7 +40,7 @@ object Engine {
         if (withAssets && v.assetIndex?.url != null) {
             val indexFile = root.resolve("assets/indexes/$indexName.json")
             dl.fetch(Task(v.assetIndex.url, indexFile, v.assetIndex.sha1))
-            val objects = JsonParser.parseString(Files.readString(indexFile)).asJsonObject["objects"].asJsonObject
+            val objects = JsonParser.parseString(indexFile.toFile().readText()).asJsonObject["objects"].asJsonObject
             for ((_, o) in objects.entrySet()) {
                 val hash = o.asJsonObject["hash"].asString
                 tasks += Task(ASSET_HOST + hash.take(2) + "/" + hash, root.resolve("assets/objects/${hash.take(2)}/$hash"), hash)
