@@ -19,7 +19,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.10.2" }
       - name: Build the APK
-        run: gradle -p android assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          gradle -p android assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+      - name: Keep the build log when the build fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-shell-log --yes --cleanup-tag || true
+          gh release create android-shell-log build.log --prerelease --target "$GITHUB_SHA" --title "Android shell build log" --notes "Log of a failed build."
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
